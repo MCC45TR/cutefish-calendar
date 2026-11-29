@@ -6,6 +6,7 @@
 #include "text.h"
 
 #include <base/i18n.h>
+#include <base/strings.h>
 
 #include <algorithm>
 #include <cctype>
@@ -18,13 +19,6 @@ using cutefish::i18n::tr;
 static const auto CheckInterval = std::chrono::minutes(15);
 // A failed refresh is tried again after this long.
 static const int64_t RetrySeconds = 60 * 60;
-
-static std::string lowered(std::string_view text)
-{
-    std::string result(text);
-    std::transform(result.begin(), result.end(), result.begin(), [](unsigned char c) { return std::tolower(c); });
-    return result;
-}
 
 static std::string hostOf(const std::string& url)
 {
@@ -70,7 +64,7 @@ std::string Subscriptions::normalizedUrl(std::string_view text)
     if (separator == std::string::npos) {
         url = "https://" + url;
     } else {
-        const std::string scheme = lowered(std::string_view(url).substr(0, separator));
+        const std::string scheme = cutefish::base::strings::toAsciiLower(std::string_view(url).substr(0, separator));
         const std::string rest = url.substr(separator + 3);
         if (scheme == "webcal" || scheme == "webcals" || scheme == "https")
             url = "https://" + rest;

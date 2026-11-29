@@ -5,8 +5,9 @@
 #include "localedata.h"
 #include "text.h"
 
+#include <base/strings.h>
+
 #include <algorithm>
-#include <cctype>
 
 namespace {
 
@@ -93,8 +94,7 @@ std::vector<HolidayFeed> HolidayFeeds::list(const std::string& language, const s
 {
     std::vector<HolidayFeed> list;
     for (const Feed& feed : feeds()) {
-        std::string code = feed.region;
-        std::transform(code.begin(), code.end(), code.begin(), [](unsigned char c) { return std::tolower(c); });
+        const std::string code = cutefish::base::strings::toAsciiLower(feed.region);
         list.push_back({feed.region, feed.language, feed.name,
                         "https://calendars.icloud.com/holidays/" + code + "_" + feed.language + ".ics"});
     }

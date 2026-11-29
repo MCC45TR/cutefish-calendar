@@ -12,6 +12,7 @@
 #include "yearview.h"
 
 #include <base/event_loop.h>
+#include <base/strings.h>
 #include <base/url.h>
 #include <ui/application.h>
 #include <ui/drag.h>
@@ -211,9 +212,7 @@ static std::vector<std::string> calendarFiles(const std::string& list)
 {
     std::vector<std::string> files;
     for (const std::string& url : cutefish::base::url::parseUriList(list)) {
-        std::string suffix = url.size() >= 4 ? url.substr(url.size() - 4) : std::string();
-        std::transform(suffix.begin(), suffix.end(), suffix.begin(), [](unsigned char c) { return std::tolower(c); });
-        if (suffix == ".ics")
+        if (cutefish::base::strings::endsWith(url, ".ics", cutefish::base::strings::CaseSensitivity::Insensitive))
             files.push_back(url);
     }
     return files;
