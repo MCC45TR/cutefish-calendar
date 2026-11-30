@@ -4,11 +4,11 @@
 #include "download.h"
 #include "text.h"
 
+#include <base/strings.h>
 #include <curl/curl.h>
 
 #include <memory>
 #include <mutex>
-#include <strings.h>
 
 // Far more than any published calendar needs.
 static const size_t MaximumSize = 32 * 1024 * 1024;
@@ -51,9 +51,9 @@ static size_t readHeader(char* data, size_t size, size_t count, void* user)
         return bytes;
     const std::string name(line.substr(0, colon));
     const std::string value = trimmed(line.substr(colon + 1));
-    if (strcasecmp(name.c_str(), "ETag") == 0)
+    if (cutefish::base::strings::equalsIgnoreAsciiCase(name, "ETag"))
         transfer->result->etag = value;
-    else if (strcasecmp(name.c_str(), "Last-Modified") == 0)
+    else if (cutefish::base::strings::equalsIgnoreAsciiCase(name, "Last-Modified"))
         transfer->result->lastModified = value;
     return bytes;
 }

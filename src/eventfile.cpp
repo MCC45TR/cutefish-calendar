@@ -6,12 +6,12 @@
 #include "timezones.h"
 #include "uuid.h"
 
+#include <base/strings.h>
 #include <libical/ical.h>
 
 #include <algorithm>
 #include <cstdlib>
 #include <functional>
-#include <strings.h>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -833,9 +833,9 @@ FeedInfo EventFile::feedInfo(std::string_view data)
         const char* value = icalproperty_get_x(property);
         if (!name || !value)
             continue;
-        if (strcasecmp(name, "X-WR-CALNAME") == 0)
+        if (cutefish::base::strings::equalsIgnoreAsciiCase(name, "X-WR-CALNAME"))
             xName = value;
-        else if (strcasecmp(name, "X-PUBLISHED-TTL") == 0)
+        else if (cutefish::base::strings::equalsIgnoreAsciiCase(name, "X-PUBLISHED-TTL"))
             xTtl = value;
     }
     // RFC 7986 first, then the older extensions most publishers write.

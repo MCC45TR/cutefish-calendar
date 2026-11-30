@@ -9,6 +9,7 @@
 #include "text.h"
 
 #include <base/i18n.h>
+#include <base/strings.h>
 #include <ui/cell_layout.h>
 #include <ui/combo_box.h>
 #include <ui/dialog_window.h>
@@ -22,7 +23,6 @@
 #include <ui/window.h>
 
 #include <algorithm>
-#include <cctype>
 #include <regex>
 
 using namespace cutefish::ui;
@@ -55,8 +55,7 @@ int EventDialog::parseTime(const std::string& text, int fallback)
         for (size_t at = lower.find(space); at != std::string::npos; at = lower.find(space, at))
             lower.replace(at, space.size(), " ");
     }
-    lower = trimmed(lower);
-    std::transform(lower.begin(), lower.end(), lower.begin(), [](unsigned char c) { return std::tolower(c); });
+    lower = cutefish::base::strings::toAsciiLower(trimmed(lower));
     std::smatch match;
     if (!std::regex_match(lower, match, pattern))
         return fallback;
