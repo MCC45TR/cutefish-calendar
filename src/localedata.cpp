@@ -4,9 +4,13 @@
 #include "localedata.h"
 
 #include <base/locale.h>
+#include <unicode/dtitvfmt.h>
+#include <unicode/gregocal.h>
+#include <unicode/timezone.h>
 
 #include <algorithm>
 #include <cctype>
+#include <memory>
 #include <regex>
 
 using cutefish::base::CalendarDate;
@@ -110,14 +114,83 @@ std::string LocaleData::longDate(Date date)
     return Locale::system().toString(calendarDate(date), Locale::FormatType::Long);
 }
 
-std::string LocaleData::longDateWithoutYear(Date date)
+std::vector<std::pair<std::string, bool>> LocaleData::periodTitle(Period period, Date date, Date until,
+                                                                 const std::string& localeId)
 {
     if (!date.isValid())
         return {};
-    std::string format = std::regex_replace(Locale::system().dateFormat(Locale::FormatType::Long),
-                                            std::regex("[,\\s]*y+[.]?"), "", std::regex_constants::format_first_only);
-    const size_t begin = format.find_first_not_of(" \t");
-    const size_t end = format.find_last_not_of(" \t");
-    format = begin == std::string::npos ? std::string() : format.substr(begin, end - begin + 1);
-    return Locale::system().toString(calendarDate(date), format);
+    if (!until.isValid())
+        until = date;
+    const auto numericTitle = [&] {
+        const auto label = [period](Date value) {
+            const std::string iso = value.toIsoString();
+            if (period == Period::Day)
+                return iso;
+            return iso.substr(0, period == Period::Year ? iso.find('-', 1) : iso.rfind('-'));
+        };
+        std::string title = label(date);
+        const std::string end = label(until);
+        if (title != end)
+            title += " – " + end;
+        return std::vector<std::pair<std::string, bool>>{{title, period != Period::Year}};
+    };
+
+    const char* skeleton = "yMMMM";
+    if (period == Period::Day)
+        skeleton = "yMMMMEEEEd";
+    else if (period == Period::Year)
+        skeleton = "y";
+    else if (date != until)
+        skeleton = "yMMM";
+
+    const std::string id = localeId.empty() ? Locale::system().formatsId() : localeId;
+    icu::Locale locale = icu::Locale::createFromName(id.c_str());
+    if (locale.isBogus())
+        return numericTitle();
+    UErrorCode status = U_ZERO_ERROR;
+    locale.setKeywordValue("calendar", "gregorian", status);
+    std::unique_ptr<icu::DateIntervalFormat> formatter(
+            icu::DateIntervalFormat::createInstance(icu::UnicodeString::fromUTF8(skeleton), locale, status));
+    if (U_FAILURE(status) || !formatter)
+        return numericTitle();
+
+    // Date uses the Gregorian calendar even before the historical cutover.
+    icu::GregorianCalendar first(*icu::TimeZone::getGMT(), locale, status);
+    first.setGregorianChange(U_DATE_MIN, status);
+    icu::GregorianCalendar last(first);
+    constexpr double day = 86400000.0;
+    first.setTime(date.daysSinceEpoch() * day, status);
+    last.setTime(until.daysSinceEpoch() * day, status);
+    const auto formatted = formatter->formatToValue(first, last, status);
+    const icu::UnicodeString text = formatted.toString(status);
+    if (U_FAILURE(status) || text.isEmpty())
+        return numericTitle();
+
+    std::vector<std::pair<std::string, bool>> parts;
+    int32_t start = 0;
+    bool bold = false;
+    const auto append = [&](int32_t end) {
+        std::string part;
+        text.tempSubStringBetween(start, end).toUTF8String(part);
+        parts.emplace_back(std::move(part), bold);
+        start = end;
+    };
+    icu::ConstrainedFieldPosition field;
+    field.constrainCategory(UFIELD_CATEGORY_DATE);
+    while (formatted.nextPosition(field, status)) {
+        const bool emphasize = field.getField() != UDAT_YEAR_FIELD;
+        if (emphasize != bold && field.getStart() > start)
+            append(field.getStart());
+        bold = emphasize;
+    }
+    append(text.length());
+    return parts;
+}
+
+std::string LocaleData::monthYear(Date date)
+{
+    std::string title;
+    for (const auto& part : periodTitle(Period::Month, date))
+        title += part.first;
+    return title;
 }

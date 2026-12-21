@@ -6,6 +6,7 @@
 #include "datetime.h"
 
 #include <string>
+#include <utility>
 #include <vector>
 
 // Dates and times as the calendar writes them, in the session's locale.
@@ -41,6 +42,10 @@ std::string timeText(Time time);
 std::string hourText(int hour);
 // The long date, such as "Wednesday, 7 October 2026".
 std::string longDate(Date date);
-// The long date without the year, such as "Wednesday, 7 October".
-std::string longDateWithoutYear(Date date);
+enum class Period { Day, Month, Year };
+
+// Each part of the title and whether it is bold.
+std::vector<std::pair<std::string, bool>> periodTitle(Period period, Date date, Date until = {},
+                                                       const std::string& localeId = {});
+std::string monthYear(Date date);
 }

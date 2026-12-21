@@ -193,57 +193,21 @@ Date CalendarWindow::rangeStart() const
     return Dates::monthGridStart(m_currentDate, m_model->firstDayOfWeek());
 }
 
-// Month and year in the order the language writes them; with `until`, a run of months.
-static std::vector<std::pair<std::string, bool>> monthTitle(Date date, std::optional<Date> until = std::nullopt,
-                                                            bool abbreviated = false)
-{
-    const bool brief = until || abbreviated;
-    const bool cjk = LocaleData::isCjk();
-    const bool korean = LocaleData::language() == "ko";
-    const auto name = [&](int month) {
-        if (cjk)
-            return std::to_string(month) + (korean ? "월" : "月");
-        return LocaleData::monthName(month, brief ? LocaleData::Width::Short : LocaleData::Width::Long);
-    };
-    std::string months = name(date.month());
-    if (until)
-        months += " – " + name(until->month());
-    if (cjk)
-        return {{std::to_string(date.year()) + (korean ? "년 " : "年"), false}, {months, true}};
-    return {{months, true}, {" " + std::to_string(date.year()), false}};
-}
-
 std::vector<std::pair<std::string, bool>> CalendarWindow::periodTitle() const
 {
+    using LocaleData::Period;
     const std::string name = view();
-    if (name == "day") {
-        // The language's long date, the weekday included and the year in regular weight.
-        if (LocaleData::isCjk()) {
-            const bool korean = LocaleData::language() == "ko";
-            std::vector<std::pair<std::string, bool>> title = monthTitle(m_currentDate);
-            title.back().first += std::to_string(m_currentDate.day()) + (korean ? "일 " : "日 ")
-                    + LocaleData::dayName(Dates::weekday(m_currentDate));
-            return title;
-        }
-        return {{LocaleData::longDateWithoutYear(m_currentDate), true},
-                {" " + std::to_string(m_currentDate.year()), false}};
-    }
+    if (name == "day")
+        return LocaleData::periodTitle(Period::Day, m_currentDate);
     if (name == "year")
-        return {{std::to_string(m_currentDate.year()), false}};
+        return LocaleData::periodTitle(Period::Year, m_currentDate);
     if (name == "week") {
         const Date first = rangeStart();
         const Date last = first.addDays(6);
-        if (first.month() == last.month())
-            return monthTitle(first);
-        if (first.year() == last.year())
-            return monthTitle(first, last);
-        std::vector<std::pair<std::string, bool>> title = monthTitle(first, std::nullopt, true);
-        title.push_back({" – ", false});
-        for (const auto& part : monthTitle(last, std::nullopt, true))
-            title.push_back(part);
-        return title;
+        if (first.month() != last.month())
+            return LocaleData::periodTitle(Period::Month, first, last);
     }
-    return monthTitle(m_currentDate);
+    return LocaleData::periodTitle(Period::Month, m_currentDate);
 }
 
 bool CalendarWindow::narrow() const

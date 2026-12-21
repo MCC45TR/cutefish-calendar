@@ -6,6 +6,7 @@
 #include "eventfile.h"
 #include "eventlayout.h"
 #include "holidayfeeds.h"
+#include "localedata.h"
 #include "reminders.h"
 #include "text.h"
 
@@ -45,6 +46,55 @@ private:
     std::string m_path;
 };
 
+}
+
+TEST(CalendarTitle, MonthAndYearFollowTheLocaleAndKeepTheirWeights)
+{
+    using LocaleData::Period;
+    using Parts = std::vector<std::pair<std::string, bool>>;
+    const Date date(2026, 1, 1);
+    EXPECT_EQ(LocaleData::periodTitle(Period::Month, date, {}, "en_US"),
+              (Parts{{"January ", true}, {"2026", false}}));
+    EXPECT_EQ(LocaleData::periodTitle(Period::Month, date, {}, "zh_CN"),
+              (Parts{{"2026年", false}, {"1月", true}}));
+    EXPECT_EQ(LocaleData::periodTitle(Period::Month, date, {}, "hu_HU"),
+              (Parts{{"2026. ", false}, {"január", true}}));
+    EXPECT_EQ(LocaleData::periodTitle(Period::Year, date, {}, "ja_JP"), (Parts{{"2026年", false}}));
+}
+
+TEST(CalendarTitle, DatesBeforeTheGregorianCutoverKeepTheirMonthAndYear)
+{
+    using LocaleData::Period;
+    using Parts = std::vector<std::pair<std::string, bool>>;
+    const Date date(1500, 1, 1);
+    EXPECT_EQ(LocaleData::periodTitle(Period::Month, date, {}, "en_US"),
+              (Parts{{"January ", true}, {"1500", false}}));
+    EXPECT_EQ(LocaleData::periodTitle(Period::Year, date, {}, "en_US"), (Parts{{"1500", false}}));
+}
+
+TEST(CalendarTitle, NumericFallbackKeepsThePeriodAndBothEndpoints)
+{
+    using LocaleData::Period;
+    using Parts = std::vector<std::pair<std::string, bool>>;
+    const std::string invalidLocale(512, 'a');
+    const Date date(2026, 12, 28);
+    EXPECT_EQ(LocaleData::periodTitle(Period::Month, date, Date(2027, 1, 3), invalidLocale),
+              (Parts{{"2026-12 – 2027-01", true}}));
+    EXPECT_EQ(LocaleData::periodTitle(Period::Year, date, {}, invalidLocale), (Parts{{"2026", false}}));
+    EXPECT_EQ(LocaleData::periodTitle(Period::Day, date, {}, invalidLocale), (Parts{{"2026-12-28", true}}));
+}
+
+TEST(CalendarTitle, WeekCrossingNewYearIncludesBothYears)
+{
+    const auto title = LocaleData::periodTitle(LocaleData::Period::Month, Date(2026, 12, 28), Date(2027, 1, 3),
+                                               "en_US");
+    ASSERT_EQ(title.size(), 4u);
+    EXPECT_TRUE(title[0].first.starts_with("Dec"));
+    EXPECT_TRUE(title[1].first.starts_with("2026"));
+    EXPECT_TRUE(title[2].first.starts_with("Jan"));
+    EXPECT_EQ(title[3].first, "2027");
+    EXPECT_FALSE(title[1].second);
+    EXPECT_FALSE(title[3].second);
 }
 
 static std::string calendarText(const std::string& events)

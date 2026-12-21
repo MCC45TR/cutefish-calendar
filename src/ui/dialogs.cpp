@@ -921,7 +921,7 @@ private:
     void setMonth(Date month)
     {
         m_month = month;
-        m_label->setText(LocaleData::monthName(month.month()) + " " + std::to_string(month.year()));
+        m_label->setText(LocaleData::monthYear(month));
         m_days->setMonth(month);
     }
 
