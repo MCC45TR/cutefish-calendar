@@ -309,6 +309,24 @@ TEST_F(LayoutTest, DraggingABlockMovesTheEvent)
     EXPECT_EQ(today.front().start, DateTime(Date::currentDate(), Time(16, 0)));
 }
 
+TEST_F(LayoutTest, CancelingATouchDragKeepsTheEventTime)
+{
+    addEvent("Review", Date::currentDate(), 15 * 60, 60);
+    m_model->setView("day");
+    CalendarWindow& window = open();
+    Window* frame = window.window();
+    showHour(frame, 14);
+    const PointF start = centreOf(find(frame, "event:block").front());
+    TestInput::touchDown(*frame, 1, start, 1000);
+    TestInput::touchMotion(*frame, 1, {start.x, start.y + 48}, 1600);
+    advance(*frame);
+    TestInput::touchCancel(*frame);
+    runPosted();
+    const std::vector<Occurrence> today = m_store->occurrences(Date::currentDate(), Date::currentDate().addDays(1));
+    ASSERT_EQ(today.size(), 1u);
+    EXPECT_EQ(today.front().start, DateTime(Date::currentDate(), Time(15, 0)));
+}
+
 TEST_F(LayoutTest, MiniMonthAndYearViewMoveTheDay)
 {
     m_model->setView("year");

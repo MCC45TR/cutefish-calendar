@@ -54,6 +54,7 @@ public:
     Root()
         : m_column(addChild<ColumnLayout>())
     {
+        setTouchBehavior(TouchBehavior::Drag);
         m_column->setPadding({16, 16, 16, 12});
         m_column->setSpacing(16);
     }

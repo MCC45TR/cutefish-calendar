@@ -12,6 +12,7 @@
 #include <ui/label.h>
 #include <ui/painter.h>
 #include <ui/scroll_view.h>
+#include <ui/window.h>
 
 #include <algorithm>
 #include <cmath>
@@ -173,6 +174,7 @@ public:
     explicit Canvas(TimeGridView* grid)
         : m_grid(grid)
     {
+        setTouchBehavior(TouchBehavior::HoldToDrag);
         for (int hour = 1; hour < 24; ++hour) {
             Label* label = addChild<Label>(LocaleData::hourText(hour));
             label->setFontSize(Style::points(8));
@@ -307,7 +309,7 @@ protected:
         requestPaint();
     }
 
-    void pointerRelease(const PointerEvent&) override
+    void pointerRelease(const PointerEvent& event) override
     {
         const bool creating = m_pressed && m_creating;
         m_pressed = false;
@@ -316,6 +318,8 @@ protected:
         m_creating = false;
         requestLayout();
         requestPaint();
+        if (event.device == PointerDevice::TouchScreen && !window()->pointerInside())
+            return;
         const Date date = m_grid->rangeStart().addDays(m_column);
         if (toMinute() > fromMinute())
             m_grid->m_window->newEvent(Dates::atMinute(date, fromMinute()), Dates::atMinute(date, toMinute()), false);

@@ -9,6 +9,7 @@
 #include <base/i18n.h>
 #include <ui/label.h>
 #include <ui/painter.h>
+#include <ui/window.h>
 
 #include <algorithm>
 #include <cmath>
@@ -68,8 +69,11 @@ void EventPointer::release(const PointerEvent& event)
         m_dragging = false;
         if (onDraggingChanged)
             onDraggingChanged();
+        const bool cancelled = event.device == PointerDevice::TouchScreen && !m_view->window()->pointerInside();
+        if (cancelled && onDragMoved)
+            onDragMoved(m_pressPoint);
         if (onDragFinished)
-            onDragFinished(m_pressPoint, event.position);
+            onDragFinished(m_pressPoint, cancelled ? m_pressPoint : event.position);
         return;
     }
     if (event.button == MouseButton::Right && m_item && m_view->localRect().contains(event.position))
@@ -83,6 +87,7 @@ EventLine::EventLine(CalendarWindow* window, EventItem item)
     , m_title(addChild<Label>(titleOf(m_item)))
     , m_time(addChild<Label>(m_item.startText))
 {
+    setTouchBehavior(TouchBehavior::HoldToDrag);
     setName("event:line");
     m_pointer.setItem(&m_item);
     m_pointer.onDragMoved = [this](PointF point) {
@@ -211,6 +216,7 @@ public:
     explicit Resizer(EventBlock* block)
         : m_block(block)
     {
+        setTouchBehavior(TouchBehavior::Drag);
     }
 
     bool acceptsPointer() const override { return true; }
@@ -239,11 +245,13 @@ protected:
         grid->dragResize(item, std::max(TimeGridView::Step - length, std::min(24 * 60 - item.endMinute, minutes)));
     }
 
-    void pointerRelease(const PointerEvent&) override
+    void pointerRelease(const PointerEvent& event) override
     {
         if (!m_pressed)
             return;
         m_pressed = false;
+        if (event.device == PointerDevice::TouchScreen && !window()->pointerInside())
+            m_block->m_grid->dragResize(m_block->m_item, 0);
         m_block->m_grid->finishDrag(m_block->m_item);
     }
 
@@ -259,6 +267,7 @@ EventBlock::EventBlock(CalendarWindow* window, TimeGridView* grid, EventItem ite
     , m_item(std::move(item))
     , m_pointer(window, this)
 {
+    setTouchBehavior(TouchBehavior::HoldToDrag);
     setName("event:block");
     View* column = addChild<View>();
     column->setClipsChildren(true);
