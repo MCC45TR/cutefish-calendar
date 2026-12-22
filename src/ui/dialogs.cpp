@@ -54,6 +54,7 @@ public:
     Root()
         : m_column(addChild<ColumnLayout>())
     {
+        setTouchBehavior(TouchBehavior::Drag);
         m_column->setPadding({16, 16, 16, 12});
         m_column->setSpacing(16);
     }
@@ -920,7 +921,7 @@ private:
     void setMonth(Date month)
     {
         m_month = month;
-        m_label->setText(LocaleData::monthName(month.month()) + " " + std::to_string(month.year()));
+        m_label->setText(LocaleData::monthYear(month));
         m_days->setMonth(month);
     }
 

@@ -284,7 +284,7 @@ void Sidebar::setShownMonth(Date month)
 void Sidebar::updateMonth()
 {
     // The name stands alone, as a heading.
-    m_monthLabel->setText(LocaleData::monthName(m_shownMonth.month()) + " " + std::to_string(m_shownMonth.year()));
+    m_monthLabel->setText(LocaleData::monthYear(m_shownMonth));
     m_miniMonth->setMonth(m_shownMonth);
     m_miniMonth->setSelectedDate(m_window->currentDate());
     if (m_window->view() == "week")
