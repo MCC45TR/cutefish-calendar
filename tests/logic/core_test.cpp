@@ -589,6 +589,19 @@ TEST(EventFileTest, Alarms)
     EXPECT_EQ(evening.front().first, DateTime(Date(2026, 10, 9), Time(9, 0)));
 }
 
+TEST(EventFileTest, AlarmsAreWrittenInCalendarDays)
+{
+    EventData data = timedEvent("Trip", DateTime(Date(2026, 10, 5), Time(9, 0)), 30);
+    data.alarm = EventData::OffsetAlarm;
+    for (const auto& [minutes, trigger] : {std::pair(-10, "-PT10M"), std::pair(-90, "-PT1H30M"),
+                                           std::pair(-24 * 60, "-P1D"), std::pair(-7 * 24 * 60, "-P1W")}) {
+        data.alarmOffset = minutes;
+        const std::string text = EventFile::create(data)->toData();
+        EXPECT_TRUE(contains(text, std::string("TRIGGER:") + trigger + "\r\n")) << text;
+        EXPECT_EQ(EventFile::fromData(text)->data().alarmOffset, minutes);
+    }
+}
+
 // An alarm at a set time goes off then, days before the event too, and only
 // once for a repeating event.
 TEST(EventFileTest, AlarmsAtASetTime)
